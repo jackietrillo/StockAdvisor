@@ -1,0 +1,23 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "WEBSITE_TIME_ZONE": "Pacific Standard Time",
+
+    "StockAlert__BaselineDays": "7",
+    "StockAlert__Subscribers__0__Name": "Me",
+    "StockAlert__Subscribers__0__ThresholdPercent": "10",
+    "StockAlert__Subscribers__0__RecipientEmail": "you@example.com",
+    "StockAlert__Subscribers__0__SenderEmail": "you@gmail.com",
+    "StockAlert__Subscribers__0__Tickers__0": "MSFT",
+    "StockAlert__Subscribers__0__Tickers__1": "NVDA",
+
+    "Gmail__AppPassword": "<gmail-app-password>",
+    "GithubModels__Token": "<github-pat-with-models-read>",
+    "GithubModels__Endpoint": "https://models.github.ai/inference",
+    "GithubModels__ModelId": "openai/gpt-4o-mini",
+    "Tiingo__ApiKey": "<tiingo-api-key>",
+    "Fmp__ApiKey": "<fmp-api-key>"
+  }
+}
