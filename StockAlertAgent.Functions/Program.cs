@@ -30,8 +30,8 @@ builder.Services
     .Bind(builder.Configuration.GetSection(GmailOptions.SectionName));
 
 builder.Services
-    .AddOptions<GithubModelsOptions>()
-    .Bind(builder.Configuration.GetSection(GithubModelsOptions.SectionName));
+    .AddOptions<AzureOpenAIOptions>()
+    .Bind(builder.Configuration.GetSection(AzureOpenAIOptions.SectionName));
 
 builder.Services
     .AddOptions<TiingoOptions>()
@@ -78,14 +78,16 @@ builder.Services.AddSingleton<IStockAlertOrchestrator, StockAlertOrchestrator>()
 
 builder.Services.AddSingleton<AIAgent>(sp =>
 {
-    var opts = sp.GetRequiredService<IOptions<GithubModelsOptions>>().Value;
+    var opts = sp.GetRequiredService<IOptions<AzureOpenAIOptions>>().Value;
 
+    // Azure OpenAI's v1 API is OpenAI-compatible: the OpenAI SDK pointed at
+    // {endpoint}/openai/v1/ with the resource key, using the deployment name as the model.
     var openAiClient = new OpenAIClient(
-        new ApiKeyCredential(opts.Token),
-        new OpenAIClientOptions { Endpoint = new Uri(opts.Endpoint) });
+        new ApiKeyCredential(opts.ApiKey),
+        new OpenAIClientOptions { Endpoint = opts.V1Endpoint });
 
     return openAiClient
-        .GetChatClient(opts.ModelId)
+        .GetChatClient(opts.Deployment)
         .AsAIAgent(
             instructions:
                 "You are a concise stock analyst. You are given a ticker whose price just moved " +

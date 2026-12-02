@@ -449,3 +449,4 @@ Thumbs.db
 ## Personal notes (contain secrets)
 RunMe.txt
 !local.settings.example.json
+local.settings*.bak

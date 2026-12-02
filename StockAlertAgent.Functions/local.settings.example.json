@@ -14,9 +14,9 @@
     "StockAlert__Subscribers__0__Tickers__1": "NVDA",
 
     "Gmail__AppPassword": "<gmail-app-password>",
-    "GithubModels__Token": "<github-pat-with-models-read>",
-    "GithubModels__Endpoint": "https://models.github.ai/inference",
-    "GithubModels__ModelId": "openai/gpt-4o-mini",
+    "AzureOpenAI__Endpoint": "https://<your-resource>.openai.azure.com/",
+    "AzureOpenAI__ApiKey": "<azure-openai-key>",
+    "AzureOpenAI__Deployment": "<deployment-name>",
     "Tiingo__ApiKey": "<tiingo-api-key>",
     "Fmp__ApiKey": "<fmp-api-key>"
   }

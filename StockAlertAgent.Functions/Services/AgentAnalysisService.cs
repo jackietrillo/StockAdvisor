@@ -9,8 +9,8 @@ using StockAlertAgent.Functions.Models;
 namespace StockAlertAgent.Functions.Services;
 
 /// <summary>
-/// Runs the "StockMoveAnalyst" agent (Microsoft Agent Framework over the OpenAI-compatible
-/// GitHub Models endpoint). The agent is given only the price move; it decides which tools
+/// Runs the "StockMoveAnalyst" agent (Microsoft Agent Framework over Azure OpenAI's
+/// OpenAI-compatible v1 API). The agent is given only the price move; it decides which tools
 /// to call (headlines, fair value, benchmark and peer price moves) before writing its
 /// explanation. See <see cref="StockResearchTools"/>.
 /// </summary>
