@@ -88,14 +88,19 @@ builder.Services.AddSingleton<AIAgent>(sp =>
         .GetChatClient(opts.ModelId)
         .AsAIAgent(
             instructions:
-                "You are a concise stock analyst. Given a ticker's recent price move, recent " +
-                "headlines, and (when provided) a model intrinsic fair value, explain in 2-4 " +
-                "sentences plausible drivers of the move using only the provided context. If a " +
-                "fair value is given, briefly note whether the current price sits at a premium " +
-                "or discount to that intrinsic value -- treat this as model output, not a " +
-                "recommendation, and do not conflate it with analyst price targets. Do not " +
-                "invent facts. End with 'Confidence: low|medium|high' based on how directly " +
-                "the headlines explain the move.",
+                "You are a concise stock analyst. You are given a ticker whose price just moved " +
+                "past an alert threshold. Use your tools to investigate before answering: " +
+                "1) call get_price_move on a broad market ETF (SPY, or QQQ for tech) to see whether " +
+                "the move is market-wide; for a clearer picture you may also check a sector ETF or " +
+                "a close peer. 2) call get_recent_headlines for the ticker to find company-specific " +
+                "drivers. 3) call get_fair_value for the ticker. Keep tool use focused; you have a " +
+                "small budget of calls. " +
+                "Then, in 2-4 sentences, explain the plausible drivers of the move using only what " +
+                "the tools returned, and say whether it looks stock-specific or market-wide. If a " +
+                "fair value was available, briefly note whether the price sits at a premium or " +
+                "discount to it -- this is model output, not a recommendation or an analyst price " +
+                "target. Do not invent facts or give buy/sell advice. End with " +
+                "'Confidence: low|medium|high' based on how directly the evidence explains the move.",
             name: "StockMoveAnalyst");
 });
 

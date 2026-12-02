@@ -18,6 +18,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="StockAlertAgent.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="System.Threading" />
     <Using Include="System.Threading.Tasks" />
   </ItemGroup>

@@ -11,7 +11,8 @@ namespace StockAlertAgent.Functions.Services;
 ///   Phase 1: fetch <see cref="TickerSnapshot"/> for every unique ticker across all
 ///            subscribers (cheap, just price math).
 ///   Phase 2: for each ticker, if ANY subscriber's threshold would trigger on its snapshot,
-///            do the expensive work (news + AI summary) ONCE and cache as
+///            run the analyst agent (which researches news, fair value,
+///            and benchmark moves via tools) ONCE and cache as
 ///            <see cref="TickerAnalysis"/>.
 ///   Phase 3: fan out one digest per subscriber, filtering the cache by that subscriber's
 ///            ticker list and their own threshold.
@@ -20,8 +21,6 @@ internal sealed class StockAlertOrchestrator : IStockAlertOrchestrator
 {
     private readonly ISettingsRepository _settings;
     private readonly IPriceService _prices;
-    private readonly INewsService _news;
-    private readonly IFairValueService _fairValue;
     private readonly IAnalysisService _analysis;
     private readonly IEmailService _email;
     private readonly ILogger<StockAlertOrchestrator> _logger;
@@ -29,16 +28,12 @@ internal sealed class StockAlertOrchestrator : IStockAlertOrchestrator
     public StockAlertOrchestrator(
         ISettingsRepository settings,
         IPriceService prices,
-        INewsService news,
-        IFairValueService fairValue,
         IAnalysisService analysis,
         IEmailService email,
         ILogger<StockAlertOrchestrator> logger)
     {
         _settings = settings;
         _prices = prices;
-        _news = news;
-        _fairValue = fairValue;
         _analysis = analysis;
         _email = email;
         _logger = logger;
@@ -67,7 +62,7 @@ internal sealed class StockAlertOrchestrator : IStockAlertOrchestrator
 
         var snapshots = await BuildSnapshotsAsync(allTickers, opts.BaselineDays, ct).ConfigureAwait(false);
 
-        var analyses = await BuildAnalysesAsync(snapshots, opts.Subscribers, ct).ConfigureAwait(false);
+        var analyses = await BuildAnalysesAsync(snapshots, opts.Subscribers, opts.BaselineDays, ct).ConfigureAwait(false);
 
         foreach (var sub in opts.Subscribers)
         {
@@ -105,6 +100,7 @@ internal sealed class StockAlertOrchestrator : IStockAlertOrchestrator
     private async Task<Dictionary<string, TickerAnalysis>> BuildAnalysesAsync(
         IReadOnlyDictionary<string, TickerSnapshot> snapshots,
         IReadOnlyList<Subscriber> subscribers,
+        int baselineDays,
         CancellationToken ct)
     {
         // A ticker is "interesting" if at least one subscriber that watches it has a
@@ -126,7 +122,7 @@ internal sealed class StockAlertOrchestrator : IStockAlertOrchestrator
         _logger.LogInformation(
             "{Count} ticker(s) of interest; fetching news + AI summaries.", tickersOfInterest.Count);
 
-        var tasks = tickersOfInterest.Select(snapshot => AnalyzeOneAsync(snapshot, ct));
+        var tasks = tickersOfInterest.Select(snapshot => AnalyzeOneAsync(snapshot, baselineDays, ct));
         var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
         var dict = new Dictionary<string, TickerAnalysis>(StringComparer.OrdinalIgnoreCase);
@@ -138,23 +134,13 @@ internal sealed class StockAlertOrchestrator : IStockAlertOrchestrator
         return dict;
     }
 
-    private async Task<TickerAnalysis?> AnalyzeOneAsync(TickerSnapshot snapshot, CancellationToken ct)
+    private async Task<TickerAnalysis?> AnalyzeOneAsync(TickerSnapshot snapshot, int baselineDays, CancellationToken ct)
     {
         try
         {
-            // Headlines and fair value are independent network calls -- run them in parallel
-            // so the per-ticker latency is dominated by the slower of the two, not the sum.
-            var headlinesTask = _news.GetHeadlinesAsync(snapshot.Ticker, maxItems: 5, ct);
-            var fairValueTask = _fairValue.GetFairValueAsync(snapshot.Ticker, ct);
-            await Task.WhenAll(headlinesTask, fairValueTask).ConfigureAwait(false);
-
-            var headlines = await headlinesTask.ConfigureAwait(false);
-            var fairValue = await fairValueTask.ConfigureAwait(false);
-
-            var summary = await _analysis
-                .SummarizeMoveAsync(snapshot, headlines, fairValue, ct)
-                .ConfigureAwait(false);
-            return new TickerAnalysis(snapshot, headlines, fairValue, summary);
+            // The agent decides what to research (news, fair value, benchmark/peer moves)
+            // via tools, so the orchestrator only hands it the price move.
+            return await _analysis.AnalyzeMoveAsync(snapshot, baselineDays, ct).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
